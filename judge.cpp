@@ -1,0 +1,79 @@
+#include "judge.h"
+
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <iostream>
+#include <thread>
+
+#include "bounded_queue.h"
+#include "logger.h"
+
+const int STOP_ID = -1;
+
+bool run_judge(const Config& config, const std::vector<Job>& jobs) {
+
+    std::error_code error;
+    std::filesystem::create_directories(config.out, error);
+    if (error) {
+        std::cerr << "error: cannot create " << config.out << std::endl;
+        return false;
+    }
+
+    Logger logger;
+    BoundedQueue queue(config.queue, logger);
+    std::atomic<size_t> next_job = 0;
+    std::atomic<int> rejected = 0;
+
+    auto producer = [&](int thread) {
+        while (true) {
+            size_t i = next_job.fetch_add(1);
+            if (i >= jobs.size()) break;
+
+            Job job = jobs[i];
+            if (!is_possible(job, config)) {
+                logger.log("reject", job.id, thread);
+                rejected++;
+                continue;
+            }
+            job.submit_ms = logger.log("submit", job.id, thread);
+            queue.push(job, thread);
+        }
+    };
+
+    auto worker = [&](int thread) {
+        while (true) {
+            double dequeue_ms;
+            Job job = queue.pop(thread, dequeue_ms);
+            if (job.id == STOP_ID) break;
+            logger.log("request", job.id, thread, job.cpu, job.mem, job.gpu);
+
+
+
+            logger.log("run_start", job.id, thread);
+            std::this_thread::sleep_for(std::chrono::milliseconds(job.duration_ms));
+            logger.log("run_end", job.id, thread);
+
+        }
+    };
+
+    std::vector<std::thread> workers, producers;
+    for (int i = 0; i < config.workers; i++) workers.emplace_back(worker, i);
+    for (int i = 0; i < config.producers; i++) producers.emplace_back(producer, i);
+
+
+    for (std::thread& t : producers) t.join();
+
+
+    for (int i = 0; i < config.workers; i++) {
+        Job stop = {STOP_ID, 0, 0, 0, 0, 0, 0};
+        queue.push(stop, -1);
+    }
+
+
+    for (std::thread& t : workers) t.join();
+
+    bool ok = logger.write(config.out + "/events.csv");
+    if (!ok) std::cerr << "error: cannot write output files" << std::endl;
+    return ok;
+}
