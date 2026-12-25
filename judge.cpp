@@ -27,7 +27,7 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
     BoundedQueue queue(config.queue, logger);
     SlotPool slots(config.slots, logger);
     ResourceManager resources(config.cpu, config.mem, config.gpu, logger);
-    Scoreboard board(logger);
+    Scoreboard board(config.board == "rw", logger);
     bool use_slots = (config.mode == "slots");
 
     std::atomic<size_t> next_job = 0;

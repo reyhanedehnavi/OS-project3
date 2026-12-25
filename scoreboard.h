@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -21,7 +22,7 @@ struct Result {
 
 class Scoreboard {
 public:
-    explicit Scoreboard(Logger& logger) : logger(logger) {}
+    Scoreboard(bool use_rw, Logger& logger) : use_rw(use_rw), logger(logger) {}
 
 
     void commit(Result result) {
@@ -65,35 +66,74 @@ private:
     }
 
     void lock_read(int reader) {
-        global_mutex.lock();
+        if (!use_rw) {
+            global_mutex.lock();
+            active_readers++;
+            log_state("read_enter", reader);
+            return;
+        }
+        std::unique_lock<std::mutex> lock(m);
+
+        cv.wait(lock, [&]() { return !writing && waiting_writers == 0; });
         active_readers++;
         log_state("read_enter", reader);
     }
 
     void unlock_read(int reader) {
+        if (!use_rw) {
+            active_readers--;
+            log_state("read_exit", reader);
+            global_mutex.unlock();
+            return;
+        }
+        std::lock_guard<std::mutex> lock(m);
         active_readers--;
         log_state("read_exit", reader);
-        global_mutex.unlock();
+        if (active_readers == 0) cv.notify_all();
     }
 
     void lock_write(int worker) {
-        global_mutex.lock();
+        if (!use_rw) {
+            global_mutex.lock();
+            writing = true;
+            log_state("write_enter", worker);
+            return;
+        }
+        std::unique_lock<std::mutex> lock(m);
+        waiting_writers++;
+        log_state("write_wait", worker);
+        cv.wait(lock, [&]() { return !writing && active_readers == 0; });
+        waiting_writers--;
         writing = true;
         log_state("write_enter", worker);
     }
 
     void unlock_write(int worker) {
+        if (!use_rw) {
+            writing = false;
+            log_state("write_exit", worker);
+            global_mutex.unlock();
+            return;
+        }
+        std::lock_guard<std::mutex> lock(m);
         writing = false;
         log_state("write_exit", worker);
-        global_mutex.unlock();
+        cv.notify_all();
     }
+
+    const bool use_rw;
 
 
     std::vector<Result> rows;
     int completed = 0;
     int accepted = 0;
 
+
     std::mutex global_mutex;
+
+
+    std::mutex m;
+    std::condition_variable cv;
 
 
     int active_readers = 0;
