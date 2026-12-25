@@ -1,0 +1,4 @@
+minijudge
+runs/*/
+__pycache__/
+*.zip
