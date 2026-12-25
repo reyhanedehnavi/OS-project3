@@ -9,6 +9,7 @@
 #include "bounded_queue.h"
 #include "logger.h"
 #include "resource_manager.h"
+#include "scoreboard.h"
 #include "slot_pool.h"
 
 const int STOP_ID = -1;
@@ -26,6 +27,7 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
     BoundedQueue queue(config.queue, logger);
     SlotPool slots(config.slots, logger);
     ResourceManager resources(config.cpu, config.mem, config.gpu, logger);
+    Scoreboard board(logger);
     bool use_slots = (config.mode == "slots");
 
     std::atomic<size_t> next_job = 0;
@@ -58,13 +60,21 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
             else resources.acquire(job, thread);
 
 
-            logger.log("run_start", job.id, thread);
+            double start_ms = logger.log("run_start", job.id, thread);
             std::this_thread::sleep_for(std::chrono::milliseconds(job.duration_ms));
-            logger.log("run_end", job.id, thread);
+            double end_ms = logger.log("run_end", job.id, thread);
 
 
             if (use_slots) slots.release(job.id, thread);
             else resources.release(job, thread);
+
+            Result result = {job, thread,
+                             dequeue_ms - job.submit_ms,
+                             start_ms - dequeue_ms,
+                             end_ms - start_ms,
+                             end_ms - job.submit_ms,
+                             0};
+            board.commit(result);
         }
     };
 
