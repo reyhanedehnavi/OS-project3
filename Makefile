@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra -O2 -pthread
-SRC = main.cpp counter.cpp
-HDR = counter.h
+SRC = main.cpp counter.cpp config.cpp
+HDR = counter.h config.h
 
 minijudge: $(SRC) $(HDR)
 	$(CXX) $(CXXFLAGS) $(SRC) -o minijudge

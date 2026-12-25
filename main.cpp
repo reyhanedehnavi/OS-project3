@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 
+#include "config.h"
 #include "counter.h"
 
 int main(int argc, char* argv[]) {
@@ -8,6 +9,8 @@ int main(int argc, char* argv[]) {
         run_counter();
         return 0;
     }
-    std::cerr << "usage: ./minijudge counter" << std::endl;
-    return 1;
+
+    Config config;
+    if (!parse_args(argc, argv, config)) return 1;
+    return 0;
 }
