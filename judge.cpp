@@ -31,7 +31,10 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
     bool use_slots = (config.mode == "slots");
 
     std::atomic<size_t> next_job = 0;
+    std::atomic<bool> stop_readers = false;
     std::atomic<int> rejected = 0;
+    std::atomic<int> reads = 0;
+    std::atomic<int> bad_reads = 0;
 
     auto producer = [&](int thread) {
         while (true) {
@@ -78,7 +81,16 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
         }
     };
 
-    std::vector<std::thread> workers, producers;
+    auto reader = [&](int thread) {
+        while (!stop_readers) {
+            if (!board.read(config.read_ms, thread)) bad_reads++;
+            reads++;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    };
+
+    std::vector<std::thread> readers, workers, producers;
+    for (int i = 0; i < config.readers; i++) readers.emplace_back(reader, i);
     for (int i = 0; i < config.workers; i++) workers.emplace_back(worker, i);
     for (int i = 0; i < config.producers; i++) producers.emplace_back(producer, i);
 
@@ -94,6 +106,11 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
 
     for (std::thread& t : workers) t.join();
 
+
+    stop_readers = true;
+    for (std::thread& t : readers) t.join();
+    std::cout << "Total reads: " << reads.load() << std::endl;
+    std::cout << "Inconsistent reads: " << bad_reads.load() << std::endl;
     bool ok = logger.write(config.out + "/events.csv");
     if (!ok) std::cerr << "error: cannot write output files" << std::endl;
     return ok;
