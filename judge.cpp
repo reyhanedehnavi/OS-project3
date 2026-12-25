@@ -8,6 +8,7 @@
 
 #include "bounded_queue.h"
 #include "logger.h"
+#include "output.h"
 #include "resource_manager.h"
 #include "scoreboard.h"
 #include "slot_pool.h"
@@ -89,6 +90,9 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
         }
     };
 
+    RunStats stats;
+    double threads_start = logger.now();
+
     std::vector<std::thread> readers, workers, producers;
     for (int i = 0; i < config.readers; i++) readers.emplace_back(reader, i);
     for (int i = 0; i < config.workers; i++) workers.emplace_back(worker, i);
@@ -105,13 +109,21 @@ bool run_judge(const Config& config, const std::vector<Job>& jobs) {
 
 
     for (std::thread& t : workers) t.join();
+    stats.elapsed_ms = logger.now() - threads_start;
 
 
     stop_readers = true;
     for (std::thread& t : readers) t.join();
-    std::cout << "Total reads: " << reads.load() << std::endl;
-    std::cout << "Inconsistent reads: " << bad_reads.load() << std::endl;
-    bool ok = logger.write(config.out + "/events.csv");
+    stats.full_elapsed_ms = logger.now() - threads_start;
+
+    stats.input = jobs.size();
+    stats.rejected = rejected;
+    stats.reads = reads;
+    stats.bad_reads = bad_reads;
+
+    bool ok = write_results(config.out + "/results.csv", board.results())
+              && write_summary(config.out + "/summary.csv", config, stats, board.results())
+              && logger.write(config.out + "/events.csv");
     if (!ok) std::cerr << "error: cannot write output files" << std::endl;
     return ok;
 }
