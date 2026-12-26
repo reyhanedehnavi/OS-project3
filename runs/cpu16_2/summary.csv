@@ -1,2 +1,2 @@
 input,rejected,completed,accepted,bad_reads,reads,elapsed_ms,full_elapsed_ms,throughput,mean_queue_ms,mean_resource_ms,mean_commit_wait_ms,workers,queue,slots,cpu,mem,gpu,mode,board
-36,0,36,24,0,408,1270.666,1278.935,28.332,192.531,214.268,5.644,8,4,3,16,16,1,multi,global
+36,0,36,24,0,384,1284.958,1293.621,28.016,194.217,215.906,5.874,8,4,3,16,16,1,multi,global
