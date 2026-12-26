@@ -26,10 +26,10 @@ static bool parse_line(const std::string& line, Job& job) {
 
         if (i < 6) {
             if (p == end || *p != ',') return false;
-            p++;   
+            p++;
         }
     }
-    return p == end;   
+    return p == end;
 }
 
 bool read_jobs(const std::string& path, std::vector<Job>& jobs) {

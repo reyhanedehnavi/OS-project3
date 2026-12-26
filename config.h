@@ -5,8 +5,8 @@
 struct Config {
     std::string input = "workloads/mixed.csv";
     std::string out = "runs/demo";
-    std::string mode = "multi";    
-    std::string board = "rw";      
+    std::string mode = "multi";
+    std::string board = "rw";
     int producers = 4;
     int workers = 8;
     int queue = 4;

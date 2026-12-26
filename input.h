@@ -13,7 +13,7 @@ struct Job {
     int gpu;
     int duration_ms;
     int accepted;
-    double submit_ms = 0;   
+    double submit_ms = 0;
 };
 
 

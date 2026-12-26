@@ -55,8 +55,6 @@ public:
     }
 
 
-    int completed_count() const { return completed; }
-    int accepted_count() const { return accepted; }
     const std::vector<Result>& results() const { return rows; }
 
 private:

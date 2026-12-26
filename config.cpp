@@ -21,7 +21,7 @@ static bool set_number(const std::string& name, const std::string& text,
 }
 
 bool parse_args(int argc, char* argv[], Config& config) {
-    
+
     for (int i = 1; i < argc; i += 2) {
         std::string name = argv[i];
         if (i + 1 >= argc) {
@@ -41,14 +41,14 @@ bool parse_args(int argc, char* argv[], Config& config) {
             config.board = value;
             ok = (value == "global" || value == "rw");
         }
-        
+
         else if (name == "--producers") ok = set_number(name, value, 1, config.producers);
         else if (name == "--workers") ok = set_number(name, value, 1, config.workers);
         else if (name == "--queue") ok = set_number(name, value, 1, config.queue);
         else if (name == "--slots") ok = set_number(name, value, 1, config.slots);
         else if (name == "--cpu") ok = set_number(name, value, 1, config.cpu);
         else if (name == "--mem") ok = set_number(name, value, 1, config.mem);
-        
+
         else if (name == "--readers") ok = set_number(name, value, 0, config.readers);
         else if (name == "--read-ms") ok = set_number(name, value, 0, config.read_ms);
         else if (name == "--gpu") ok = set_number(name, value, 0, config.gpu);

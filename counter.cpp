@@ -16,9 +16,9 @@ int broken_counter() {
     auto work = [&]() {
         for (int i = 0; i < ITERATIONS; i++) {
             int value = counter.load();
-            sync.arrive_and_wait();   
+            sync.arrive_and_wait();
             counter.store(value + 1);
-            sync.arrive_and_wait();   
+            sync.arrive_and_wait();
         }
     };
 
@@ -36,9 +36,9 @@ int fixed_counter() {
 
     auto work = [&]() {
         for (int i = 0; i < ITERATIONS; i++) {
-            std::lock_guard<std::mutex> lock(m);   
+            std::lock_guard<std::mutex> lock(m);
             counter++;
-        }                                          
+        }
     };
 
     std::thread t1(work);
